@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DeliveryOS — Protótipo de Demonstração</title>
+<style>
+  :root{
+    --primary:#EA580C; --primary-dark:#C2410C; --primary-claro:#FFEDD5;
+    --recebido:#3B82F6; --recebido-claro:#DBEAFE;
+    --preparo:#F59E0B; --preparo-claro:#FEF3C7;
+    --pronto:#8B5CF6; --pronto-claro:#EDE9FE;
+    --rota:#06B6D4; --rota-claro:#CFFAFE;
+    --entregue:#22C55E; --entregue-claro:#DCFCE7;
+    --warning:#D97706; --danger:#DC2626;
+    --texto:#1C1917; --cinza:#78716C; --fundo:#F5F5F4; --branco:#fff; --borda:#E7E5E4;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;font-family:'Segoe UI',system-ui,sans-serif}
+  body{background:#292524;display:flex;justify-content:center;align-items:flex-start;min-height:100vh;padding:24px 8px}
+  .phone{width:400px;max-width:100%;height:820px;max-height:95vh;background:var(--fundo);border-radius:32px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 20px 60px rgba(0,0,0,.5);border:6px solid #111}
+  @media(max-width:430px){body{padding:0}.phone{height:100vh;max-height:100vh;border-radius:0;border:none}}
+
+  header{background:var(--primary);color:#fff;padding:13px 14px;display:flex;align-items:center;gap:10px;flex-shrink:0}
+  header .voltar{background:rgba(255,255,255,.25);border:none;color:#fff;border-radius:8px;padding:6px 10px;cursor:pointer;font-size:14px;font-weight:600}
+  header h1{font-size:16px;font-weight:700;flex:1}
+  header .badge-demo{font-size:10px;background:#FDE047;color:#713F12;padding:2px 8px;border-radius:99px;font-weight:700}
+
+  .conteudo{flex:1;overflow-y:auto;padding:14px;position:relative}
+  .tela{display:none}
+  .tela.ativa{display:block;animation:entra .2s ease}
+  @keyframes entra{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+  /* HOME */
+  .logo{text-align:center;margin:22px 0 4px;font-size:46px}
+  .home-titulo{text-align:center;font-size:26px;font-weight:800;color:var(--primary)}
+  .home-sub{text-align:center;color:var(--cinza);font-size:13px;margin:4px 0 20px}
+  .persona{display:flex;align-items:center;gap:13px;background:var(--branco);border:1px solid var(--borda);border-radius:14px;padding:13px 15px;margin-bottom:10px;cursor:pointer;transition:.15s;width:100%;text-align:left}
+  .persona:hover{border-color:var(--primary);transform:translateY(-1px);box-shadow:0 5px 14px rgba(234,88,12,.15)}
+  .persona .icone{font-size:27px}
+  .persona .ordem{background:var(--primary);color:#fff;font-weight:800;font-size:13px;width:24px;height:24px;border-radius:99px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+  .persona b{display:block;font-size:15px;color:var(--texto)}
+  .persona span{font-size:12px;color:var(--cinza)}
+  .aviso-proto{margin-top:14px;background:#FEF9C3;border:1px solid #FDE047;border-radius:12px;padding:11px;font-size:12px;color:#713F12;line-height:1.5}
+
+  /* GERAL */
+  .card{background:var(--branco);border:1px solid var(--borda);border-radius:12px;padding:12px;margin-bottom:10px}
+  .secao-titulo{font-size:12px;font-weight:700;color:var(--cinza);text-transform:uppercase;letter-spacing:.5px;margin:14px 0 8px}
+  .btn{border:none;border-radius:10px;padding:11px 14px;font-size:14px;font-weight:700;cursor:pointer;transition:.1s;width:100%}
+  .btn:active{transform:scale(.98)}
+  .btn-primary{background:var(--primary);color:#fff}
+  .btn-claro{background:var(--primary-claro);color:var(--primary-dark)}
+  .btn-verde{background:var(--entregue);color:#fff}
+  .btn-mini{width:auto;padding:8px 12px;font-size:13px}
+  .status{font-size:10px;font-weight:800;padding:3px 9px;border-radius:99px;white-space:nowrap}
+  .st-recebido{background:var(--recebido-claro);color:var(--recebido)}
+  .st-preparo{background:var(--preparo-claro);color:#B45309}
+  .st-pronto{background:var(--pronto-claro);color:var(--pronto)}
+  .st-rota{background:var(--rota-claro);color:#0E7490}
+  .st-entregue{background:var(--entregue-claro);color:#15803D}
+
+  /* NOVO PEDIDO */
+  .passo-titulo{display:flex;align-items:center;gap:8px;font-weight:800;font-size:14px;color:var(--texto);margin:14px 0 8px}
+  .passo-titulo .n{background:var(--primary);color:#fff;width:22px;height:22px;border-radius:99px;display:flex;align-items:center;justify-content:center;font-size:12px}
+  input[type=text],input[type=number]{width:100%;padding:11px;border:1px solid var(--borda);border-radius:10px;font-size:15px;background:#fff}
+  input:focus{outline:2px solid var(--primary);border-color:transparent}
+  .resultado-busca{background:#fff;border:1px solid var(--borda);border-radius:10px;padding:11px;margin-top:6px;cursor:pointer}
+  .resultado-busca:hover{border-color:var(--primary)}
+  .resultado-busca b{font-size:14px}
+  .resultado-busca small{color:var(--cinza);display:block;font-size:12px}
+  .cliente-sel{background:var(--entregue-claro);border:1px solid #86EFAC;border-radius:10px;padding:11px;margin-top:6px;font-size:13px}
+  .cats{display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap}
+  .cat{border:1px solid var(--borda);background:#fff;border-radius:99px;padding:7px 14px;font-size:13px;font-weight:600;cursor:pointer}
+  .cat.ativa{background:var(--primary);color:#fff;border-color:var(--primary)}
+  .prod{display:flex;justify-content:space-between;align-items:center;background:#fff;border:1px solid var(--borda);border-radius:10px;padding:10px 12px;margin-bottom:6px;cursor:pointer;font-size:14px}
+  .prod:hover{border-color:var(--primary)}
+  .prod b{color:var(--primary-dark)}
+  .item-pedido{display:flex;align-items:center;gap:8px;background:var(--primary-claro);border-radius:10px;padding:8px 10px;margin-bottom:6px;font-size:13px}
+  .item-pedido .stepper{display:flex;align-items:center;gap:6px;margin-left:auto}
+  .stepper button{width:28px;height:28px;border-radius:8px;border:none;background:var(--primary);color:#fff;font-weight:800;cursor:pointer;font-size:15px}
+  .pag-opcoes{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+  .pag{border:1px solid var(--borda);background:#fff;border-radius:10px;padding:9px 12px;font-size:13px;font-weight:600;cursor:pointer}
+  .pag.ativa{background:var(--primary);color:#fff;border-color:var(--primary)}
+  .total-box{background:var(--texto);color:#fff;border-radius:12px;padding:13px;margin:12px 0}
+  .total-box .linha{display:flex;justify-content:space-between;font-size:13px;color:#D6D3D1;margin-bottom:3px}
+  .total-box .grande{display:flex;justify-content:space-between;font-size:19px;font-weight:800;color:#fff;margin-top:5px}
+  .tipo-toggle{display:flex;gap:6px;margin-bottom:4px}
+  .tipo-toggle .cat.ativa{background:var(--texto)}
+
+  /* KANBAN */
+  .kanban{display:flex;gap:10px;overflow-x:auto;padding-bottom:8px;-webkit-overflow-scrolling:touch}
+  .coluna{min-width:265px;max-width:265px;background:#EDEBE9;border-radius:12px;padding:10px;flex-shrink:0}
+  .coluna h3{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.4px;margin-bottom:9px;display:flex;justify-content:space-between}
+  .kcard{background:#fff;border-radius:10px;padding:10px;margin-bottom:8px;border-left:4px solid var(--borda);box-shadow:0 1px 3px rgba(0,0,0,.06)}
+  .kcard .topo{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}
+  .kcard .num{font-weight:800;font-size:15px}
+  .kcard .tempo{font-size:11px;font-weight:700;color:var(--cinza)}
+  .kcard .tempo.alerta{color:var(--warning)}
+  .kcard .tempo.critico{color:var(--danger)}
+  .kcard.alerta{border-left-color:var(--warning);background:#FFFBEB}
+  .kcard.critico{border-left-color:var(--danger);background:#FEF2F2}
+  .kcard .cli{font-size:13px;font-weight:600}
+  .kcard .its{font-size:12px;color:var(--cinza);margin:3px 0 8px}
+  .kcard .obs{font-size:12px;background:#FEF3C7;border-radius:6px;padding:4px 7px;margin-bottom:8px;font-weight:600;color:#92400E}
+  .dica-scroll{text-align:center;font-size:11px;color:var(--cinza);margin-bottom:8px}
+
+  /* DESPACHO */
+  .kcard.selecionavel{cursor:pointer}
+  .kcard.selecionado{outline:3px solid var(--primary);background:var(--primary-claro)}
+  .moto{display:flex;align-items:center;gap:11px;background:#fff;border:1px solid var(--borda);border-radius:12px;padding:11px;margin-bottom:8px;cursor:pointer;width:100%;text-align:left}
+  .moto:hover{border-color:var(--primary)}
+  .moto.off{opacity:.45;cursor:not-allowed}
+  .moto .foto{width:38px;height:38px;border-radius:99px;background:var(--primary-claro);display:flex;align-items:center;justify-content:center;font-size:19px}
+  .moto b{display:block;font-size:14px}
+  .moto small{color:var(--cinza);font-size:12px}
+  .tag-disp{margin-left:auto;font-size:10px;font-weight:800;padding:3px 9px;border-radius:99px}
+  .td-livre{background:var(--entregue-claro);color:#15803D}
+  .td-rota{background:var(--rota-claro);color:#0E7490}
+  .td-off{background:#E7E5E4;color:var(--cinza)}
+
+  /* MOTOBOY */
+  .entrega-card .end{font-size:14px;font-weight:700;margin:4px 0 2px}
+  .entrega-card .ref{font-size:13px;background:var(--preparo-claro);border-radius:8px;padding:6px 9px;margin:6px 0;font-weight:600;color:#92400E}
+  .entrega-card .pgto{font-size:13px;color:var(--texto);margin-bottom:9px}
+  .entrega-card .pgto b{color:var(--danger)}
+
+  /* DASHBOARD */
+  .kpis{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:6px}
+  .kpi{background:#fff;border:1px solid var(--borda);border-radius:12px;padding:11px;text-align:center}
+  .kpi b{display:block;font-size:21px;color:var(--primary-dark)}
+  .kpi span{font-size:11px;color:var(--cinza)}
+  .barra-linha{display:flex;align-items:center;gap:8px;margin-bottom:7px;font-size:12px}
+  .barra-linha .rotulo{width:92px;color:var(--texto);font-weight:600;flex-shrink:0}
+  .barra-linha .trilho{flex:1;background:var(--fundo);border-radius:99px;height:16px;overflow:hidden}
+  .barra-linha .preenchido{height:100%;border-radius:99px}
+  .barra-linha .val{width:24px;text-align:right;font-weight:700}
+
+  /* TOAST */
+  .toast{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);background:#15803D;color:#fff;padding:11px 18px;border-radius:12px;font-size:13px;font-weight:700;box-shadow:0 8px 20px rgba(0,0,0,.3);display:none;z-index:50;white-space:nowrap}
+  .toast.show{display:block;animation:entra .2s ease}
+  .rodape-nota{text-align:center;font-size:10px;color:#A8A29E;padding:8px 14px 14px}
+</style>
+</head>
+<body>
+<div class="phone">
+  <header>
+    <button class="voltar" id="btnVoltar" style="display:none" onclick="irPara('home')">←</button>
+    <h1 id="tituloHeader">DeliveryOS</h1>
+    <span class="badge-demo">PROTÓTIPO</span>
+  </header>
+
+  <div class="conteudo" id="scroller">
+
+    <!-- ============ HOME ============ -->
+    <div class="tela ativa" id="tela-home">
+      <div class="logo">🛵</div>
+      <div class="home-titulo">DeliveryOS</div>
+      <div class="home-sub">Gestão de delivery próprio — Pizzaria Sabor de Altos (demo)</div>
+
+      <button class="persona" onclick="irPara('pedido')">
+        <span class="ordem">1</span><span class="icone">📝</span>
+        <span><b>Novo Pedido</b><span>Atendente registra em segundos, sem caderno</span></span>
+      </button>
+      <button class="persona" onclick="irPara('kanban')">
+        <span class="ordem">2</span><span class="icone">📋</span>
+        <span><b>Kanban da Operação</b><span>Cozinha vê tudo na hora, sem gritar comanda</span></span>
+      </button>
+      <button class="persona" onclick="irPara('despacho')">
+        <span class="ordem">3</span><span class="icone">🛵</span>
+        <span><b>Despacho</b><span>Pedido pronto → motoboy, em dois toques</span></span>
+      </button>
+      <button class="persona" onclick="irPara('motoboy')">
+        <span class="ordem">4</span><span class="icone">🏍️</span>
+        <span><b>Visão do Motoboy</b><span>Endereço, referência e troco no celular dele</span></span>
+      </button>
+      <button class="persona" onclick="irPara('dashboard')">
+        <span class="ordem">5</span><span class="icone">📊</span>
+        <span><b>Dashboard do Dono</b><span>Quanto vendeu hoje, sem calcular nada</span></span>
+      </button>
+
+      <div class="aviso-proto">
+        💡 <b>Roteiro da demonstração:</b> siga a ordem 1→5. Crie um pedido de verdade na tela 1
+        e veja-o andar pelo Kanban, ser despachado, aparecer para o motoboy e somar no dashboard.
+        Dados fictícios, sem conexão real.
+      </div>
+    </div>
+
+    <!-- ============ 1. NOVO PEDIDO ============ -->
+    <div class="tela" id="tela-pedido">
+      <div class="tipo-toggle">
+        <button class="cat ativa" id="tipoEntrega" onclick="setTipo('entrega')">🛵 Entrega</button>
+        <button class="cat" id="tipoRetirada" onclick="setTipo('retirada')">🏪 Retirada</button>
+      </div>
+
+      <div class="passo-titulo"><span class="n">1</span> Cliente</div>
+      <input type="text" id="buscaCliente" placeholder="🔍 Nome ou telefone…" oninput="buscarCliente()">
+      <div id="resultadosCliente"></div>
+      <div id="clienteEscolhido"></div>
+
+      <div class="passo-titulo"><span class="n">2</span> Itens</div>
+      <div class="cats" id="listaCats"></div>
+      <div id="listaProdutos"></div>
+      <div class="secao-titulo" id="tituloItens" style="display:none">No pedido</div>
+      <div id="itensPedido"></div>
+
+      <div class="passo-titulo"><span class="n">3</span> Pagamento</div>
+      <div class="pag-opcoes" id="pagOpcoes"></div>
+      <div id="trocoBox" style="display:none">
+        <input type="number" id="trocoPara" placeholder="Troco para quanto? (R$)" oninput="render()">
+      </div>
+
+      <div class="total-box" id="totalBox"></div>
+      <button class="btn btn-primary" onclick="confirmarPedido()">✔ CONFIRMAR PEDIDO</button>
+    </div>
+
+    <!-- ============ 2. KANBAN ============ -->
+    <div class="tela" id="tela-kanban">
+      <div class="dica-scroll">← deslize para ver as colunas →</div>
+      <div class="kanban" id="colunas"></div>
+    </div>
+
+    <!-- ============ 3. DESPACHO ============ -->
+    <div class="tela" id="tela-despacho">
+      <div class="secao-titulo">✅ Prontos aguardando saída <span style="font-weight:400">(toque para selecionar)</span></div>
+      <div id="prontosLista"></div>
+      <div class="secao-titulo">🏍️ Motoboys — toque para despachar a seleção</div>
+      <div id="motoboysLista"></div>
+    </div>
+
+    <!-- ============ 4. MOTOBOY ============ -->
+    <div class="tela" id="tela-motoboy">
+      <div class="secao-titulo">🏍️ Minhas entregas — Pedrinho</div>
+      <div id="entregasLista"></div>
+    </div>
+
+    <!-- ============ 5. DASHBOARD ============ -->
+    <div class="tela" id="tela-dashboard">
+      <div class="secao-titulo">📊 Hoje — Pizzaria Sabor de Altos</div>
+      <div class="kpis" id="kpis"></div>
+      <div class="secao-titulo">Pedidos por etapa</div>
+      <div class="card" id="grafStatus"></div>
+      <div class="secao-titulo">Entregas por motoboy</div>
+      <div class="card" id="grafMotoboys"></div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+  </div>
+  <div class="rodape-nota">Protótipo DeliveryOS v1.0 — maquete de demonstração · o sistema real será construído sobre estas telas</div>
+</div>
+
+<script>
+// ================= DADOS SIMULADOS =================
+const clientes = [
+  {nome:'Maria Ferreira', fone:'89 98811-2233', end:'Rua Cel. Lourenço, 245 — Centro', ref:'perto da praça da matriz'},
+  {nome:'Carlos Andrade', fone:'89 98833-4455', end:'Av. Vitorino Correia, 810 — São Sebastião', ref:'portão azul'},
+  {nome:'Ana Paula Lima', fone:'89 98855-6677', end:'Rua da Matriz, 77 — Centro', ref:'em frente ao colégio'},
+  {nome:'Fernanda Souza', fone:'89 98877-8899', end:'Rua das Flores, 123 — Centro', ref:'casa amarela, perto da praça'},
+  {nome:'José Ribamar', fone:'89 98899-0011', end:'Rua São José, 55 — Alto Alegre', ref:'ao lado do mercadinho'},
+];
+const catalogo = {
+  '🍕 Pizzas':[{n:'Calabresa G',p:45},{n:'Calabresa M',p:35},{n:'Portuguesa G',p:48},{n:'Frango c/ Catupiry G',p:48},{n:'Mussarela M',p:32}],
+  '🥤 Bebidas':[{n:'Coca-Cola 2L',p:12},{n:'Guaraná 2L',p:10},{n:'Coca Lata',p:6},{n:'Suco de Caju 1L',p:8}],
+  '🍮 Sobremesas':[{n:'Pizza Doce Chocolate M',p:30},{n:'Pudim (fatia)',p:8}],
+};
+const motoboys = [
+  {nome:'Pedrinho', status:'disponivel'},
+  {nome:'João Batista', status:'disponivel'},
+  {nome:'Zé Carlos', status:'indisponivel'},
+];
+const min = m => Date.now() - m*60000;
+let seq = 24;
+let pedidos = [
+  {id:18, cliente:'Carlos Andrade', end:'Av. Vitorino Correia, 810', ref:'portão azul', itens:[{n:'Portuguesa G',p:48,q:1}], tipo:'entrega', pag:'Cartão', taxa:5, status:'entregue', motoboy:'João Batista', desde:min(75)},
+  {id:19, cliente:'Ana Paula Lima', end:'Rua da Matriz, 77 — Centro', ref:'em frente ao colégio', itens:[{n:'Frango c/ Catupiry G',p:48,q:2}], tipo:'entrega', pag:'Dinheiro', troco:100, taxa:5, status:'entregue', motoboy:'Pedrinho', desde:min(50)},
+  {id:20, cliente:'José Ribamar', end:'Rua São José, 55 — Alto Alegre', ref:'ao lado do mercadinho', itens:[{n:'Calabresa G',p:45,q:1},{n:'Coca-Cola 2L',p:12,q:1}], tipo:'entrega', pag:'Dinheiro', troco:100, taxa:6, status:'em_rota', motoboy:'Pedrinho', desde:min(9)},
+  {id:21, cliente:'Maria Ferreira', end:'Rua Cel. Lourenço, 245 — Centro', ref:'perto da praça da matriz', itens:[{n:'Mussarela M',p:32,q:1},{n:'Guaraná 2L',p:10,q:1}], tipo:'entrega', pag:'PIX', taxa:5, status:'pronto', motoboy:null, desde:min(13)},
+  {id:22, cliente:'Fernanda Souza', end:'Rua das Flores, 123 — Centro', ref:'casa amarela', itens:[{n:'Calabresa G',p:45,q:1}], obs:'sem cebola', tipo:'entrega', pag:'Dinheiro', troco:50, taxa:5, status:'em_preparo', motoboy:null, desde:min(6)},
+  {id:23, cliente:'Balcão — Sr. Raimundo', end:null, ref:null, itens:[{n:'Coca Lata',p:6,q:2},{n:'Pudim (fatia)',p:8,q:1}], tipo:'retirada', pag:'PIX', taxa:0, status:'recebido', motoboy:null, desde:min(2)},
+];
+if (motoboys[0]) motoboys[0].status = pedidos.some(p=>p.status==='em_rota'&&p.motoboy==='Pedrinho') ? 'em_rota' : 'disponivel';
+
+const LIMITES = {recebido:10, em_preparo:25, pronto:10, em_rota:30};
+const ROTULO = {recebido:'📥 Recebido', em_preparo:'👨‍🍳 Em preparo', pronto:'✅ Pronto', em_rota:'🛵 Em rota', entregue:'🏁 Entregue'};
+const CLS = {recebido:'st-recebido', em_preparo:'st-preparo', pronto:'st-pronto', em_rota:'st-rota', entregue:'st-entregue'};
+const CORCOL = {recebido:'#3B82F6', em_preparo:'#F59E0B', pronto:'#8B5CF6', em_rota:'#06B6D4', entregue:'#22C55E'};
+
+// ================= ESTADO DO NOVO PEDIDO =================
+let novo = {tipo:'entrega', cliente:null, itens:[], pag:'Dinheiro', catAtiva:Object.keys(catalogo)[0]};
+let selecionados = [];
+
+// ================= HELPERS =================
+const R$ = v => 'R$ ' + v.toFixed(2).replace('.',',');
+const totalItens = p => p.itens.reduce((s,i)=>s+i.p*i.q,0);
+const totalPedido = p => totalItens(p) + (p.taxa||0);
+const minutos = p => Math.max(0, Math.floor((Date.now()-p.desde)/60000));
+function toast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'), 2600);
+}
+
+// ================= NAVEGAÇÃO =================
+const titulos = {home:'DeliveryOS', pedido:'Novo Pedido', kanban:'Kanban — Operação', despacho:'Despacho', motoboy:'Minhas Entregas', dashboard:'Dashboard'};
+function irPara(tela){
+  document.querySelectorAll('.tela').forEach(t=>t.classList.remove('ativa'));
+  document.getElementById('tela-'+tela).classList.add('ativa');
+  document.getElementById('tituloHeader').textContent = titulos[tela];
+  document.getElementById('btnVoltar').style.display = tela==='home' ? 'none' : 'block';
+  document.getElementById('scroller').scrollTop = 0;
+  render();
+}
+
+// ================= NOVO PEDIDO =================
+function setTipo(t){
+  novo.tipo = t;
+  document.getElementById('tipoEntrega').classList.toggle('ativa', t==='entrega');
+  document.getElementById('tipoRetirada').classList.toggle('ativa', t==='retirada');
+  render();
+}
+function buscarCliente(){
+  const q = document.getElementById('buscaCliente').value.toLowerCase();
+  const box = document.getElementById('resultadosCliente');
+  if(q.length < 2){ box.innerHTML=''; return; }
+  const qNum = q.replace(/\D/g,'');
+  const achados = clientes.filter(c => c.nome.toLowerCase().includes(q) || (qNum.length>=2 && c.fone.replace(/\D/g,'').includes(qNum)));
+  box.innerHTML = achados.map((c,i)=>`
+    <div class="resultado-busca" onclick="escolherCliente(${clientes.indexOf(c)})">
+      <b>${c.nome}</b><small>📱 ${c.fone} · 📍 ${c.end}</small>
+    </div>`).join('') || `<div class="resultado-busca" onclick="alert('No sistema real: abre o cadastro rápido sem sair do pedido (nome, telefone, endereço, referência).')"><b>+ Cadastrar cliente novo</b><small>não encontrado — cadastro em 30 segundos</small></div>`;
+}
+function escolherCliente(i){
+  novo.cliente = clientes[i];
+  document.getElementById('resultadosCliente').innerHTML='';
+  document.getElementById('buscaCliente').value='';
+  render();
+}
+function addItem(cat,i){
+  const prod = catalogo[cat][i];
+  const ja = novo.itens.find(x=>x.n===prod.n);
+  if(ja) ja.q++; else novo.itens.push({n:prod.n,p:prod.p,q:1});
+  render();
+}
+function mudaQtd(i,delta){
+  novo.itens[i].q += delta;
+  if(novo.itens[i].q<=0) novo.itens.splice(i,1);
+  render();
+}
+function setCat(c){ novo.catAtiva=c; render(); }
+function setPag(p){
+  novo.pag=p;
+  document.getElementById('trocoBox').style.display = p==='Dinheiro'?'block':'none';
+  render();
+}
+function confirmarPedido(){
+  if(novo.itens.length===0){ alert('Adicione ao menos um item ao pedido.'); return; }
+  if(novo.tipo==='entrega' && !novo.cliente){ alert('Pedido de entrega precisa de cliente com endereço.\n(No sistema real esta regra é automática.)'); return; }
+  const taxa = novo.tipo==='entrega'?5:0;
+  const troco = novo.pag==='Dinheiro' ? parseFloat(document.getElementById('trocoPara').value)||0 : null;
+  pedidos.push({
+    id: seq++, cliente: novo.cliente ? novo.cliente.nome : 'Balcão',
+    end: novo.cliente?novo.cliente.end:null, ref: novo.cliente?novo.cliente.ref:null,
+    itens:[...novo.itens.map(i=>({...i}))], tipo:novo.tipo, pag:novo.pag, troco, taxa,
+    status:'recebido', motoboy:null, desde:Date.now(),
+  });
+  toast(`✔ Pedido #0${seq-1} criado! Já apareceu no Kanban.`);
+  novo = {tipo:'entrega', cliente:null, itens:[], pag:'Dinheiro', catAtiva:Object.keys(catalogo)[0]};
+  document.getElementById('trocoPara').value='';
+  setTipo('entrega'); setPag('Dinheiro');
+}
+
+// ================= TRANSIÇÕES =================
+function avancar(id){
+  const p = pedidos.find(x=>x.id===id); if(!p) return;
+  const prox = {recebido:'em_preparo', em_preparo:'pronto'};
+  if(p.status==='pronto' && p.tipo==='retirada'){ p.status='entregue'; p.desde=Date.now(); toast(`🏁 Pedido #0${id} retirado pelo cliente.`); render(); return; }
+  if(p.status==='pronto' && p.tipo==='entrega'){ irPara('despacho'); toast('Pedido pronto vai para o Despacho →'); return; }
+  if(p.status==='em_rota'){ entregarPedido(id); return; }
+  if(prox[p.status]){ p.status=prox[p.status]; p.desde=Date.now(); render(); }
+}
+function toggleSel(id){
+  selecionados = selecionados.includes(id) ? selecionados.filter(x=>x!==id) : [...selecionados,id];
+  render();
+}
+function despachar(nomeMoto){
+  const m = motoboys.find(x=>x.nome===nomeMoto);
+  if(m.status==='indisponivel'){ alert(nomeMoto+' está de folga — não recebe despacho.'); return; }
+  if(selecionados.length===0){ alert('Toque primeiro no(s) pedido(s) pronto(s) para selecionar.'); return; }
+  selecionados.forEach(id=>{
+    const p = pedidos.find(x=>x.id===id);
+    if(p){ p.status='em_rota'; p.motoboy=nomeMoto; p.desde=Date.now(); }
+  });
+  m.status='em_rota';
+  toast(`🛵 ${selecionados.length} entrega(s) com ${nomeMoto}!`);
+  selecionados=[];
+  render();
+}
+function entregarPedido(id){
+  const p = pedidos.find(x=>x.id===id); if(!p) return;
+  p.status='entregue'; p.desde=Date.now();
+  const moto = motoboys.find(m=>m.nome===p.motoboy);
+  if(moto && !pedidos.some(x=>x.status==='em_rota'&&x.motoboy===moto.nome)) moto.status='disponivel';
+  toast(`🏁 Pedido #0${id} entregue!`);
+  render();
+}
+
+// ================= RENDER =================
+function render(){
+  // ---- novo pedido ----
+  document.getElementById('clienteEscolhido').innerHTML = novo.cliente ? `
+    <div class="cliente-sel"><b>✔ ${novo.cliente.nome}</b> · ${novo.cliente.fone}<br>
+    📍 ${novo.cliente.end}<br>🧭 <b>Ref.:</b> ${novo.cliente.ref}</div>` :
+    (novo.tipo==='entrega' ? '' : `<div class="cliente-sel" style="background:#F5F5F4;border-color:var(--borda)">🏪 Retirada no balcão — cliente opcional</div>`);
+
+  document.getElementById('listaCats').innerHTML = Object.keys(catalogo).map(c=>
+    `<button class="cat ${c===novo.catAtiva?'ativa':''}" onclick="setCat('${c}')">${c}</button>`).join('');
+  document.getElementById('listaProdutos').innerHTML = catalogo[novo.catAtiva].map((p,i)=>
+    `<div class="prod" onclick="addItem('${novo.catAtiva}',${i})"><span>${p.n}</span><b>${R$(p.p)}</b></div>`).join('');
+
+  document.getElementById('tituloItens').style.display = novo.itens.length?'block':'none';
+  document.getElementById('itensPedido').innerHTML = novo.itens.map((i,x)=>`
+    <div class="item-pedido"><span><b>${i.n}</b> · ${R$(i.p)}</span>
+      <span class="stepper"><button onclick="mudaQtd(${x},-1)">−</button><b>${i.q}</b><button onclick="mudaQtd(${x},1)">+</button></span>
+    </div>`).join('');
+
+  document.getElementById('pagOpcoes').innerHTML = ['Dinheiro','Cartão','PIX','A combinar'].map(p=>
+    `<button class="pag ${p===novo.pag?'ativa':''}" onclick="setPag('${p}')">${p}</button>`).join('');
+
+  const ti = novo.itens.reduce((s,i)=>s+i.p*i.q,0);
+  const taxa = novo.tipo==='entrega'?5:0;
+  const trocoPara = parseFloat(document.getElementById('trocoPara')?.value)||0;
+  const troco = novo.pag==='Dinheiro' && trocoPara>0 ? trocoPara-(ti+taxa) : null;
+  document.getElementById('totalBox').innerHTML = `
+    <div class="linha"><span>Itens</span><span>${R$(ti)}</span></div>
+    <div class="linha"><span>Taxa de entrega</span><span>${R$(taxa)}</span></div>
+    <div class="grande"><span>TOTAL</span><span>${R$(ti+taxa)}</span></div>
+    ${troco!==null?`<div class="linha" style="margin-top:5px;color:#FDE047"><span>Troco a levar</span><span><b>${troco>=0?R$(troco):'valor insuficiente'}</b></span></div>`:''}`;
+
+  // ---- kanban ----
+  const ordem = ['recebido','em_preparo','pronto','em_rota','entregue'];
+  document.getElementById('colunas').innerHTML = ordem.map(st=>{
+    const doStatus = pedidos.filter(p=>p.status===st);
+    return `<div class="coluna">
+      <h3 style="color:${CORCOL[st]}">${ROTULO[st]} <span>${doStatus.length}</span></h3>
+      ${doStatus.map(p=>{
+        const m = minutos(p);
+        const lim = LIMITES[st]||999;
+        const nivel = st==='entregue'?'':(m>lim*1.5?'critico':m>lim?'alerta':'');
+        const botao =
+          st==='recebido' ? `<button class="btn btn-primary btn-mini" onclick="avancar(${p.id})">▶ Iniciar preparo</button>` :
+          st==='em_preparo' ? `<button class="btn btn-primary btn-mini" onclick="avancar(${p.id})">✅ Pronto</button>` :
+          st==='pronto' ? (p.tipo==='entrega'
+              ? `<button class="btn btn-claro btn-mini" onclick="avancar(${p.id})">🛵 Despachar →</button>`
+              : `<button class="btn btn-verde btn-mini" onclick="avancar(${p.id})">🏪 Cliente retirou</button>`) :
+          st==='em_rota' ? `<span style="font-size:12px;color:var(--cinza)">com <b>${p.motoboy}</b> 🛵</span>` : '';
+        return `<div class="kcard ${nivel}">
+          <div class="topo"><span class="num">#0${p.id} ${p.tipo==='entrega'?'🛵':'🏪'}</span>
+            <span class="tempo ${nivel}">${st==='entregue'?'✓':'⏱ '+m+' min'}</span></div>
+          <div class="cli">${p.cliente}</div>
+          <div class="its">${p.itens.map(i=>i.q+'× '+i.n).join(', ')}</div>
+          ${p.obs?`<div class="obs">⚠ ${p.obs}</div>`:''}
+          ${botao}
+        </div>`;
+      }).join('') || `<div style="font-size:12px;color:var(--cinza);text-align:center;padding:10px 0">vazio</div>`}
+    </div>`;
+  }).join('');
+
+  // ---- despacho ----
+  const prontos = pedidos.filter(p=>p.status==='pronto' && p.tipo==='entrega');
+  document.getElementById('prontosLista').innerHTML = prontos.map(p=>`
+    <div class="kcard selecionavel ${selecionados.includes(p.id)?'selecionado':''}" onclick="toggleSel(${p.id})">
+      <div class="topo"><span class="num">${selecionados.includes(p.id)?'☑':'☐'} #0${p.id}</span>
+        <span class="tempo ${minutos(p)>LIMITES.pronto?'alerta':''}">⏱ pronto há ${minutos(p)} min</span></div>
+      <div class="cli">${p.cliente}</div>
+      <div class="its">📍 ${p.end} · ${R$(totalPedido(p))}</div>
+    </div>`).join('') || `<div class="card" style="text-align:center;color:var(--cinza);font-size:13px">Nenhum pedido pronto aguardando.<br><small>Vá ao <b>Kanban</b> e avance um pedido até "Pronto".</small></div>`;
+
+  document.getElementById('motoboysLista').innerHTML = motoboys.map(m=>{
+    const ativas = pedidos.filter(p=>p.status==='em_rota'&&p.motoboy===m.nome).length;
+    const tag = m.status==='disponivel'?'<span class="tag-disp td-livre">● LIVRE</span>':
+                m.status==='em_rota'?`<span class="tag-disp td-rota">● EM ROTA (${ativas})</span>`:
+                '<span class="tag-disp td-off">FOLGA</span>';
+    return `<button class="moto ${m.status==='indisponivel'?'off':''}" onclick="despachar('${m.nome}')">
+      <span class="foto">🏍️</span><span><b>${m.nome}</b><small>${pedidos.filter(p=>p.motoboy===m.nome&&p.status==='entregue').length} entregas hoje</small></span>${tag}
+    </button>`;
+  }).join('');
+
+  // ---- motoboy ----
+  const minhas = pedidos.filter(p=>p.status==='em_rota' && p.motoboy==='Pedrinho');
+  document.getElementById('entregasLista').innerHTML = minhas.map(p=>{
+    const tot = totalPedido(p);
+    const troco = p.troco ? p.troco - tot : null;
+    return `<div class="card entrega-card">
+      <div class="topo" style="display:flex;justify-content:space-between"><span class="num" style="font-weight:800">#0${p.id} · ${p.cliente}</span><span class="status st-rota">🛵 EM ROTA</span></div>
+      <div class="end">📍 ${p.end}</div>
+      <div class="ref">🧭 ${p.ref||'sem referência'}</div>
+      <div class="pgto">💰 <b>${R$(tot)}</b> · ${p.pag}${p.troco?` · troco p/ ${R$(p.troco)} → <b>levar ${R$(troco)}</b>`:''}</div>
+      <button class="btn btn-verde" onclick="if(confirm('Confirmar entrega do pedido #0${p.id}?')) entregarPedido(${p.id})">✅ ENTREGUE</button>
+    </div>`;
+  }).join('') || `<div class="card" style="text-align:center;color:var(--cinza);font-size:13px">Nenhuma entrega na fila. 🎉<br><small>Despache um pedido para o <b>Pedrinho</b> na tela de Despacho para vê-lo aparecer aqui.</small></div>`;
+
+  // ---- dashboard ----
+  const validos = pedidos;
+  const entregues = validos.filter(p=>p.status==='entregue');
+  const fat = validos.reduce((s,p)=>s+totalPedido(p),0);
+  const ticket = validos.length? fat/validos.length : 0;
+  document.getElementById('kpis').innerHTML = `
+    <div class="kpi"><b>${validos.length}</b><span>Pedidos hoje</span></div>
+    <div class="kpi"><b>${R$(fat)}</b><span>Faturamento registrado</span></div>
+    <div class="kpi"><b>${R$(ticket)}</b><span>Ticket médio</span></div>
+    <div class="kpi"><b>${entregues.length}</b><span>Já entregues</span></div>`;
+  const ordem2 = ['recebido','em_preparo','pronto','em_rota','entregue'];
+  const maxSt = Math.max(...ordem2.map(st=>validos.filter(p=>p.status===st).length),1);
+  document.getElementById('grafStatus').innerHTML = ordem2.map(st=>{
+    const n = validos.filter(p=>p.status===st).length;
+    return `<div class="barra-linha"><span class="rotulo">${ROTULO[st]}</span>
+      <span class="trilho"><span class="preenchido" style="width:${n/maxSt*100}%;background:${CORCOL[st]}"></span></span>
+      <span class="val">${n}</span></div>`;
+  }).join('');
+  const nomes = motoboys.map(m=>m.nome);
+  const maxM = Math.max(...nomes.map(n=>pedidos.filter(p=>p.motoboy===n&&p.status==='entregue').length),1);
+  document.getElementById('grafMotoboys').innerHTML = nomes.map(n=>{
+    const q = pedidos.filter(p=>p.motoboy===n&&p.status==='entregue').length;
+    return `<div class="barra-linha"><span class="rotulo">🏍️ ${n}</span>
+      <span class="trilho"><span class="preenchido" style="width:${q/maxM*100}%;background:var(--primary)"></span></span>
+      <span class="val">${q}</span></div>`;
+  }).join('');
+}
+render();
+setInterval(()=>{ if(!document.getElementById('tela-kanban').classList.contains('ativa') && !document.getElementById('tela-despacho').classList.contains('ativa')) return; render(); }, 30000);
+</script>
+</body>
+</html>
